@@ -2,11 +2,12 @@
 import json
 import time
 import sys
+import os
 from playwright.sync_api import sync_playwright
 from bs4 import BeautifulSoup
 
 URL = "https://www.gooddog.com/dachshund/denver-co?utm_source=google&utm_medium=cpc&utm_campaign=Dachshund&utm_adgroup=Dachshund_Puppies&utm_term=dachshund%20puppies&utm_content=&gad_source=1&gad_campaignid=6458769516&gbraid=0AAAAADBK4T4QsUCD3kfZsbHURo6Q5ElmR&gclid=Cj0KCQjw2_TQBhCnARIsAF3-Xhz0A0qOD0uRxy9uYy0HpDPlweryb0e8alMoby6O_Bim12kjsXO4_mUaAuyVEALw_wcB#results_type=puppies&gender=female"
-OUTPUT_FILE = "raw_data.json"
+OUTPUT_FILE = os.path.join("data_files", "raw_data.json")
 MAX_PAGES = 2
 
 
@@ -75,16 +76,16 @@ def handle_pagination(page) -> bool:
         next_button.click()
         page.wait_for_load_state("networkidle")
         return True
-    
-    print("Finished all results pages.")
     return False
 
 
 def save_data(data: list, file_path: str):
     """Saves the extracted list data into a clean JSON format."""
+    # Ensure target directory exists
+    os.makedirs(os.path.dirname(file_path), exist_ok=True)
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4, ensure_ascii=False)
-    print(f"\n Downloaded {len(data)} puppy profiles!")
+    print(f"\nDownloaded {len(data)} puppy profiles! (saved to {file_path})")
 
 
 def run_scraper(headless: bool = True):
@@ -98,7 +99,6 @@ def run_scraper(headless: bool = True):
         page.goto(URL, wait_until="networkidle")
 
         for current_page_num in range(1, MAX_PAGES + 1):
-            print(f"\n--- Processing Puppies (this will take 3 min) ---")
 
             page.evaluate("window.scrollTo(0, document.body.scrollHeight);")
             time.sleep(2)

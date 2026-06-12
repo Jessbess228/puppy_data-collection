@@ -1,13 +1,14 @@
 
 import json
 import re
+import os
 import sqlite3
 import pandas as pd
 
 
-INPUT_JSON_FILE = "raw_data.json"
-DATABASE_FILE = "puppies.db"
-OUTPUT_CSV_FILE = "puppy_data.csv"
+INPUT_JSON_FILE = os.path.join("data_files", "raw_data.json")
+DATABASE_FILE = os.path.join("data_files", "puppies.db")
+OUTPUT_CSV_FILE = os.path.join("data_files", "puppy_data.csv")
 
 def parse_raw_content(raw_content):
     # Robust parsing of the raw pipe-separated content into structured fields.
@@ -63,6 +64,12 @@ def parse_raw_content(raw_content):
     # Normalize some values
     if data["size"] and data["size"].lower() == "miniature":
         data["size"] = "Miniature"
+
+    # Treat common missing tokens as empty
+    missing_tokens = {"n/a", "na", "none", "-", "—", "?"}
+    for k, v in list(data.items()):
+        if isinstance(v, str) and v.strip().lower() in missing_tokens:
+            data[k] = None
 
     return data
 
@@ -121,6 +128,9 @@ def process_data():
         print(f"Error: {INPUT_JSON_FILE} not found. Make sure scraper.py has run first.")
         return False
 
+    # Ensure output directory exists
+    os.makedirs(os.path.dirname(DATABASE_FILE), exist_ok=True)
+
     # Database Initialization
     conn = sqlite3.connect(DATABASE_FILE)
     cursor = conn.cursor()
@@ -153,22 +163,26 @@ def process_data():
         
         # Calculate points score
         score = calculate_score(parsed_fields)
-        
+
+        # Handle empty fields
+        def out(v):
+            return v if (v is not None and str(v).strip() != "") else "n/a"
+
         # Save to local SQL database
         cursor.execute('''
             INSERT INTO clean_puppies (id, name, age, color, size, weight, coat, breeder, match_score, first_photo_url)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
             item.get("id"),
-            parsed_fields["name"],
-            parsed_fields["age"],
-            parsed_fields["color"],
-            parsed_fields["size"],
-            parsed_fields["weight"],
-            parsed_fields["coat"],
-            parsed_fields["breeder"],
+            out(parsed_fields.get("name")),
+            out(parsed_fields.get("age")),
+            out(parsed_fields.get("color")),
+            out(parsed_fields.get("size")),
+            out(parsed_fields.get("weight")),
+            out(parsed_fields.get("coat")),
+            out(parsed_fields.get("breeder")),
             score,
-            item.get("first_photo_url")
+            out(item.get("first_photo_url"))
         ))
         cleaned_count += 1
 
