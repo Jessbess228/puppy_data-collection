@@ -1,12 +1,13 @@
 
 import json
 import time
+import sys
 from playwright.sync_api import sync_playwright
 from bs4 import BeautifulSoup
 
 URL = "https://www.gooddog.com/dachshund/denver-co?utm_source=google&utm_medium=cpc&utm_campaign=Dachshund&utm_adgroup=Dachshund_Puppies&utm_term=dachshund%20puppies&utm_content=&gad_source=1&gad_campaignid=6458769516&gbraid=0AAAAADBK4T4QsUCD3kfZsbHURo6Q5ElmR&gclid=Cj0KCQjw2_TQBhCnARIsAF3-Xhz0A0qOD0uRxy9uYy0HpDPlweryb0e8alMoby6O_Bim12kjsXO4_mUaAuyVEALw_wcB#results_type=puppies&gender=female"
 OUTPUT_FILE = "raw_data.json"
-MAX_PAGES = 10
+MAX_PAGES = 2
 
 
 def extract_photo_url(card_html: str) -> str | None:
@@ -42,7 +43,7 @@ def scrape_detail_page(context, current_card) -> tuple[str, str]:
 
 
 def process_card(current_card, context, global_id: int) -> dict | None:
-    """Parses a single search result card, filters out males, and grabs detail data."""
+    """Parses a single search result card, and grabs detail data."""
     card_text = current_card.inner_text()
 
     # Parse basic text info
@@ -53,7 +54,7 @@ def process_card(current_card, context, global_id: int) -> dict | None:
     card_html = current_card.inner_html()
     photo_url = extract_photo_url(card_html)
 
-    # Ingest deep data from the popup
+    # Ingest data from the popup
     source_url, raw_content = scrape_detail_page(context, current_card)
 
     return {
@@ -67,7 +68,7 @@ def process_card(current_card, context, global_id: int) -> dict | None:
 
 def handle_pagination(page) -> bool:
     """Attempts to click the next page button. Returns True if successful, False otherwise."""
-    next_button = page.locator("a.DSPageLink:has(use[xlink\:href='#icon-fetch-arrow-right'])")
+    next_button = page.locator(r"a.DSPageLink:has(use[xlink\:href='#icon-fetch-arrow-right'])")
     
     if next_button.is_visible() and next_button.is_enabled():
         print("Moving to next page of results...")
@@ -83,21 +84,21 @@ def save_data(data: list, file_path: str):
     """Saves the extracted list data into a clean JSON format."""
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4, ensure_ascii=False)
-    print(f"\n🎉 Successfully ingested {len(data)} puppy profiles!")
+    print(f"\n Downloaded {len(data)} puppy profiles!")
 
 
-def ingest_deep_puppy_data():
+def run_scraper(headless: bool = True):
     all_raw_data = []
     global_id = 1 
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)  # Set to False to watch the execution
+        browser = p.chromium.launch(headless=headless)
         context = browser.new_context()
         page = context.new_page()
         page.goto(URL, wait_until="networkidle")
 
         for current_page_num in range(1, MAX_PAGES + 1):
-            print(f"\n--- Processing Search Results Page {current_page_num} ---")
+            print(f"\n--- Processing Puppies (this will take 3 min) ---")
 
             page.evaluate("window.scrollTo(0, document.body.scrollHeight);")
             time.sleep(2)
@@ -124,4 +125,10 @@ def ingest_deep_puppy_data():
 
 
 if __name__ == "__main__":
-    ingest_deep_puppy_data()
+    # Allow running this module directly with optional headless arg: python scraper.py false
+    headless = True
+    if len(sys.argv) > 1:
+        arg = sys.argv[1].lower()
+        if arg in ("false", "play"):
+            headless = False
+    run_scraper(headless=headless)
