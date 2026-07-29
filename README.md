@@ -2,7 +2,7 @@ Scraping (scraper.py): Uses Playwright to navigate search results dynamically, i
 
 Processing & Cleaning Data (processor.py): Ingests the raw JSON data, extracts key values (name, age, size, breeder, coat, etc.) from unstructured text segments, and applies a score to each puppy.
 
-Storage (processor.py): Saves the structured data into a local SQLite database (`data_files/puppies.db`) and a spreadsheet dataset to `data_files/puppy_data.csv` for business evaluation in Excel.
+Storage (processor.py): Saves the structured data into a local database (`data_files/puppies.db`) and a spreadsheet dataset to `data_files/puppy_data.csv` for business evaluation in Excel.
 
 To Run this program the scraping software 'Playwright' is required:
 ```
