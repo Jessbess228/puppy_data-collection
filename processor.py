@@ -11,7 +11,7 @@ DATABASE_FILE = os.path.join("data_files", "puppies.db")
 OUTPUT_CSV_FILE = os.path.join("data_files", "puppy_data.csv")
 
 def parse_raw_content(raw_content):
-    # Robust parsing of the raw pipe-separated content into structured fields.
+    # hash map to create structure for data fields
     defaults = {
         "name": None,
         "age": None,
@@ -29,14 +29,14 @@ def parse_raw_content(raw_content):
 
     data = defaults.copy()
 
-    # 1) Try to find the name: often appears immediately before a gender token
+    # 1) find the name: appearing before gender
     for i, part in enumerate(parts):
         if part.lower() in ("male", "female"):
             if i - 1 >= 0:
                 data["name"] = parts[i - 1]
             break
 
-    # Fallback name positions
+    # Fallback name positions 
     if not data["name"] and len(parts) > 1:
         data["name"] = parts[1]
     if not data["name"] and len(parts) > 0:
