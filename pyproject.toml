@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "puppy-data"
+version = "0.1.0"
+description = "Scrape, clean, and export puppy listings"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "playwright",
+    "pandas",
+    "beautifulsoup4",
+    "openpyxl",
+    "psycopg[binary]",
+    "python-dotenv",
+]
+
+[project.scripts]
+puppy-data = "puppy_data.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

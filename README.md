@@ -1,27 +1,69 @@
-Scraping (scraper.py): Uses Playwright to navigate search results dynamically, interact with detail popups, and extract raw text and image assets into a structured raw_data.json file.
+# Puppy Data Collection
 
-Processing & Cleaning Data (processor.py): Ingests the raw JSON data, extracts key values (name, age, size, breeder, coat, etc.) from unstructured text segments, and applies a score to each puppy.
+Installable Python package that scrapes GoodDog puppy listings, cleans and scores them, stores results in SQLite or PostgreSQL, and exports CSV/XLSX.
 
-Storage (processor.py): Saves the structured data into a local database (`data_files/puppies.db`) and a spreadsheet dataset to `data_files/puppy_data.csv` for business evaluation in Excel.
+## Layout
 
-To Run this program the scraping software 'Playwright' is required:
 ```
-pip install playwright pandas beautifulsoup4
+src/puppy_data/     # application package
+  cli.py            # argparse + orchestration
+  scraper.py        # Playwright scrape → raw JSON
+  processor.py      # parse, score, persist
+  exporter.py       # CSV / XLSX export
+  db/               # pluggable SQLite / Postgres stores
+  config.py         # shared paths and defaults
+main.py             # thin shim (backward compatible)
+data_files/         # runtime outputs
+```
+
+## Setup
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
 python -m playwright install
 ```
 
-To run this program headless (where scraper action not shown):
-```
+Alternatively: `pip install -r requirements.txt` then `pip install -e .` so the package is importable.
+
+## Run (SQLite, default)
+
+```bash
+puppy-data
+# or
+python -m puppy_data
+# or
 python main.py
 ```
 
-To run with visible playwright browser scraping:
-(recommended for dog lovers)
-```
-python main.py false
-```
-OR
-```
-python main.py play
+Visible browser:
+
+```bash
+puppy-data play
+# or
+puppy-data --headed
 ```
 
+Export Excel (or both formats):
+
+```bash
+puppy-data --export xlsx
+puppy-data --export both
+```
+
+## Run with PostgreSQL (Docker)
+
+```bash
+docker compose up -d
+cp .env.example .env
+puppy-data --export both
+```
+
+`.env` sets `DATABASE_URL=postgresql://puppy:puppy@localhost:5432/puppies`. Override on the CLI:
+
+```bash
+puppy-data --database-url postgresql://puppy:puppy@localhost:5432/puppies
+```
+
+Leave `DATABASE_URL` unset to keep using local SQLite (`data_files/puppies.db`).

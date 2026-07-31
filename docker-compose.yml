@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: puppy-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: puppy
+      POSTGRES_PASSWORD: puppy
+      POSTGRES_DB: puppies
+    volumes:
+      - puppy_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U puppy -d puppies"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  puppy_pgdata:

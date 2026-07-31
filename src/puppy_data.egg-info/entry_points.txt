@@ -1,0 +1,2 @@
+[console_scripts]
+puppy-data = puppy_data.cli:main
