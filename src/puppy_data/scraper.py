@@ -19,11 +19,6 @@ from playwright.sync_api import (
     sync_playwright,
 )
 
-try:
-    from playwright.sync_api import TargetClosedError
-except ImportError:  # pragma: no cover - older Playwright
-    TargetClosedError = PlaywrightError  # type: ignore[misc, assignment]
-
 from puppy_data.config import MAX_PAGES, RAW_JSON_PATH, SCRAPE_URL
 
 logger = logging.getLogger(__name__)
@@ -121,75 +116,53 @@ def _scrape_card(
     index: int,
     context: BrowserContext,
     global_id: int,
-    stop: Event,
 ) -> dict | None:
-    """Scrape one listing card. Sets stop and returns None on fatal browser close."""
+    """Scrape one listing card; skip on timeout/parse errors, let fatal errors raise."""
     try:
         return process_card(cards.nth(index), context, global_id)
-    except TargetClosedError:
-        stop.set()
-        logger.info("Browser closed during card scrape; stopping.")
-        return None
-    except (PlaywrightTimeoutError, PlaywrightError) as e:
-        if stop.is_set():
-            return None
-        logger.warning("Skipped card %s due to a browser error: %s", index + 1, e)
+    except PlaywrightTimeoutError as e:
+        logger.warning("Skipped card %s due to a browser timeout: %s", index + 1, e)
         return None
     except (AttributeError, IndexError, KeyError, ValueError) as e:
         logger.warning("Skipped card %s due to a parse error: %s", index + 1, e)
         return None
 
 
-def _collect_puppies(browser: Browser, stop: Event) -> list[dict]:
-    """Navigate listing pages and collect puppy profiles until done or stopped."""
-    results: list[dict] = []
+def _collect_puppies(browser: Browser, stop: Event, results: list[dict]) -> None:
+    """Navigate listing pages and append puppy profiles until done or stopped."""
     global_id = 1
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(SCRAPE_URL, wait_until="networkidle")
 
-    try:
-        context = browser.new_context()
-        page = context.new_page()
-        page.goto(SCRAPE_URL, wait_until="networkidle")
-
-        for _page_num in range(1, MAX_PAGES + 1):
-            if stop.is_set():
-                logger.info("Shutdown requested; stopping scrape loop.")
-                return results
-
-            page.evaluate("window.scrollTo(0, document.body.scrollHeight);")
-            time.sleep(2)
-
-            cards = page.locator(".PuppySearchResultsCard__container")
-            card_count = cards.count()
-
-            for i in range(card_count):
-                if stop.is_set():
-                    logger.info("Shutdown requested; stopping card loop.")
-                    return results
-
-                puppy_data = _scrape_card(cards, i, context, global_id, stop)
-                if stop.is_set():
-                    return results
-                if not puppy_data:
-                    continue
-
-                results.append(puppy_data)
-                count = len(results)
-                label = "puppy" if count == 1 else "puppies"
-                logger.info("Found %s %s", count, label)
-                global_id += 1
-
-            if stop.is_set() or not handle_pagination(page):
-                break
-    except TargetClosedError:
-        stop.set()
-        logger.info("Browser closed; aborting scrape.")
-    except PlaywrightError as e:
+    for _page_num in range(1, MAX_PAGES + 1):
         if stop.is_set():
-            logger.info("Shutdown during browser work: %s", e)
-        else:
-            raise
+            logger.info("Shutdown requested; stopping scrape loop.")
+            return
 
-    return results
+        page.evaluate("window.scrollTo(0, document.body.scrollHeight);")
+        time.sleep(2)
+
+        cards = page.locator(".PuppySearchResultsCard__container")
+        card_count = cards.count()
+
+        for i in range(card_count):
+            if stop.is_set():
+                logger.info("Shutdown requested; stopping card loop.")
+                return
+
+            puppy_data = _scrape_card(cards, i, context, global_id)
+            if not puppy_data:
+                continue
+
+            results.append(puppy_data)
+            count = len(results)
+            label = "puppy" if count == 1 else "puppies"
+            logger.info("Found %s %s", count, label)
+            global_id += 1
+
+        if stop.is_set() or not handle_pagination(page):
+            return
 
 
 def run_scraper(headless: bool = True, stop_event: Event | None = None) -> None:
@@ -200,14 +173,12 @@ def run_scraper(headless: bool = True, stop_event: Event | None = None) -> None:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=headless)
             try:
-                all_raw_data = _collect_puppies(browser, stop)
+                _collect_puppies(browser, stop, all_raw_data)
             finally:
                 _safe_close_browser(browser)
-    except KeyboardInterrupt:
-        stop.set()
-        logger.info("Interrupted; aborting scrape.")
-
-    if all_raw_data:
-        save_data(all_raw_data)
-    elif stop.is_set():
-        logger.info("Shutdown before any profiles were scraped; nothing to save.")
+    finally:
+        # Save whatever we got, even if Playwright raises on interrupt.
+        if all_raw_data:
+            save_data(all_raw_data)
+        elif stop.is_set():
+            logger.info("Shutdown before any profiles were scraped; nothing to save.")

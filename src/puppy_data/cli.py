@@ -146,14 +146,8 @@ def main(argv: list[str] | None = None) -> int:
         _shutdown.set()
         logger.warning("Interrupted; shutting down.")
         return 128 + signal.SIGINT
-    except (OSError, ValueError, RuntimeError) as e:
-        if _shutdown.is_set():
-            logger.info("Stopped after signal.")
-            return _shutdown_exit_code()
-        logger.error("Error during execution: %s", e)
-        return 1
     except Exception as e:
-        # Ctrl+C during Playwright often surfaces as TargetClosedError, not KeyboardInterrupt.
+        # Ctrl+C / SIGTERM during Playwright often surfaces as TargetClosedError.
         if _shutdown.is_set():
             logger.info("Stopped during scraping (%s).", type(e).__name__)
             return _shutdown_exit_code()
