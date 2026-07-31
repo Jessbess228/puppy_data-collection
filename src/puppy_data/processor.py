@@ -16,9 +16,60 @@ from puppy_data.exporter import export_dataframe
 logger = logging.getLogger(__name__)
 
 
-def _display_value(v: Any) -> str:
-    """Normalize empty/missing values to 'n/a' for storage and export."""
-    return v if (v is not None and str(v).strip() != "") else "n/a"
+def process_data(
+    export_formats: set[str] | None = None,
+    database_url: str | None = None,
+) -> bool:
+    """Load raw JSON, clean into the configured DB, and export CSV/XLSX."""
+    if export_formats is None:
+        export_formats = {"csv"}
+
+    try:
+        with open(RAW_JSON_PATH, "r", encoding="utf-8") as f:
+            raw_puppies: list[dict[str, Any]] = json.load(f)
+    except FileNotFoundError:
+        logger.error(
+            "%s not found. Make sure the scraper has run first.",
+            RAW_JSON_PATH,
+        )
+        return False
+    except json.JSONDecodeError as e:
+        logger.error("Invalid JSON in %s: %s", RAW_JSON_PATH, e)
+        return False
+
+    cleaned: list[CleanPuppy] = []
+    for item in raw_puppies:
+        parsed_fields = parse_raw_content(item.get("raw_content", ""))
+        parsed_fields["weight"] = convert_weight_to_kg(parsed_fields.get("weight"))
+        score = calculate_score(parsed_fields)
+
+        cleaned.append(
+            CleanPuppy(
+                id=item.get("id"),
+                name=_display_value(parsed_fields.get("name")),
+                age=_display_value(parsed_fields.get("age")),
+                color=_display_value(parsed_fields.get("color")),
+                size=_display_value(parsed_fields.get("size")),
+                weight=_display_value(parsed_fields.get("weight")),
+                coat=_display_value(parsed_fields.get("coat")),
+                breeder=_display_value(parsed_fields.get("breeder")),
+                match_score=score,
+                first_photo_url=_display_value(item.get("first_photo_url")),
+            )
+        )
+
+    with get_store(database_url) as store:
+        store.replace_all(cleaned)
+        rows = store.fetch_ranked()
+
+    df = pd.DataFrame(rows)
+    written = export_dataframe(df, formats=export_formats)
+    logger.info(
+        "Successfully processed %s puppies and saved to %s",
+        len(cleaned),
+        ", ".join(written),
+    )
+    return True
 
 
 def parse_raw_content(raw_content: str | None) -> dict[str, str | None]:
@@ -77,25 +128,6 @@ def parse_raw_content(raw_content: str | None) -> dict[str, str | None]:
     return data
 
 
-def calculate_score(puppy_data: dict[str, str | None]) -> int:
-    """Calculate rating score out of 3."""
-    score = 0
-
-    size = (puppy_data.get("size") or "").lower()
-    if "miniature" in size:
-        score += 1
-
-    color = (puppy_data.get("color") or "").lower()
-    if "dapple" in color or "beige" in color or "cream" in color:
-        score += 1
-
-    coat = (puppy_data.get("coat") or "").lower()
-    if "longhaired" in coat or "long hair" in coat:
-        score += 1
-
-    return score
-
-
 def convert_weight_to_kg(weight_str: str | None) -> str | None:
     """Convert weight text in pounds to kilograms.
 
@@ -119,57 +151,25 @@ def convert_weight_to_kg(weight_str: str | None) -> str | None:
     return f"{kgs[0]:.1f} - {kgs[1]:.1f} kg"
 
 
-def process_data(
-    export_formats: set[str] | None = None,
-    database_url: str | None = None,
-) -> bool:
-    """Load raw JSON, clean into the configured DB, and export CSV/XLSX."""
-    if export_formats is None:
-        export_formats = {"csv"}
+def calculate_score(puppy_data: dict[str, str | None]) -> int:
+    """Calculate rating score out of 3."""
+    score = 0
 
-    try:
-        with open(RAW_JSON_PATH, "r", encoding="utf-8") as f:
-            raw_puppies: list[dict[str, Any]] = json.load(f)
-    except FileNotFoundError:
-        logger.error(
-            "%s not found. Make sure the scraper has run first.",
-            RAW_JSON_PATH,
-        )
-        return False
-    except json.JSONDecodeError as e:
-        logger.error("Invalid JSON in %s: %s", RAW_JSON_PATH, e)
-        return False
+    size = (puppy_data.get("size") or "").lower()
+    if "miniature" in size:
+        score += 1
 
-    cleaned: list[CleanPuppy] = []
-    for item in raw_puppies:
-        parsed_fields = parse_raw_content(item.get("raw_content", ""))
-        parsed_fields["weight"] = convert_weight_to_kg(parsed_fields.get("weight"))
-        score = calculate_score(parsed_fields)
+    color = (puppy_data.get("color") or "").lower()
+    if "dapple" in color or "beige" in color or "cream" in color:
+        score += 1
 
-        cleaned.append(
-            CleanPuppy(
-                id=item.get("id"),
-                name=_display_value(parsed_fields.get("name")),
-                age=_display_value(parsed_fields.get("age")),
-                color=_display_value(parsed_fields.get("color")),
-                size=_display_value(parsed_fields.get("size")),
-                weight=_display_value(parsed_fields.get("weight")),
-                coat=_display_value(parsed_fields.get("coat")),
-                breeder=_display_value(parsed_fields.get("breeder")),
-                match_score=score,
-                first_photo_url=_display_value(item.get("first_photo_url")),
-            )
-        )
+    coat = (puppy_data.get("coat") or "").lower()
+    if "longhaired" in coat or "long hair" in coat:
+        score += 1
 
-    with get_store(database_url) as store:
-        store.replace_all(cleaned)
-        rows = store.fetch_ranked()
+    return score
 
-    df = pd.DataFrame(rows)
-    written = export_dataframe(df, formats=export_formats)
-    logger.info(
-        "Successfully processed %s puppies and saved to %s",
-        len(cleaned),
-        ", ".join(written),
-    )
-    return True
+
+def _display_value(v: Any) -> str:
+    """Normalize empty/missing values to 'n/a' for storage and export."""
+    return v if (v is not None and str(v).strip() != "") else "n/a"

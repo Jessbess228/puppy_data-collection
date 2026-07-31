@@ -14,7 +14,7 @@ XLSX_FILENAME = "puppy_data.xlsx"
 
 LOG_FORMAT = "%(levelname)s %(name)s: %(message)s"
 #logging.WARNING for production, logging.INFO for development
-LOG_LEVEL = logging.WARNING
+LOG_LEVEL = logging.INFO
 
 SCRAPE_URL = (
     "https://www.gooddog.com/dachshund/denver-co"
@@ -26,7 +26,7 @@ SCRAPE_URL = (
     "_Bim12kjsXO4_mUaAuyVEALw_wcB"
     "#results_type=puppies&gender=female"
 )
-MAX_PAGES = 1
+MAX_PUPPIES = 6
 
 
 def configure_logging(level: int = LOG_LEVEL) -> None:
