@@ -11,8 +11,8 @@ import threading
 from dotenv import load_dotenv
 
 from puppy_data.config import configure_logging
+from puppy_data.fetcher import fetch_puppies
 from puppy_data.processor import process_data
-from puppy_data.scraper import run_scraper
 
 logger = logging.getLogger(__name__)
 
@@ -33,19 +33,10 @@ BANNER = r"""⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
 ⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠛⠋⠛⠿⠒⠚⠛⠛⠉⠁⠀⠀⠀⠀⠀⠀⠀
 """
 
-# because python is not compiled, we need to build the parser at runtime
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Scrape and clean puppy listings.")
-    parser.add_argument(
-        "headless_legacy",
-        nargs="?",
-        default=None,
-        help="Legacy positional: false/0/no/n/play for a visible browser",
-    )
-    parser.add_argument(
-        "--headed",
-        action="store_true",
-        help="Run the browser in headed (visible) mode",
+    parser = argparse.ArgumentParser(
+        description="Fetch and clean dog breed data from The Dog API."
     )
     parser.add_argument(
         "--export",
@@ -69,16 +60,6 @@ def resolve_export_formats(export: str) -> set[str]:
     if export == "both":
         return {"csv", "xlsx"}
     return {export}
-
-
-def resolve_headless(args: argparse.Namespace) -> bool:
-    if args.headed:
-        return False
-    if args.headless_legacy is not None:
-        arg = args.headless_legacy.lower()
-        if arg in ("false", "0", "no", "n", "play"):
-            return False
-    return True
 
 
 def _install_signal_handlers() -> None:
@@ -113,19 +94,18 @@ def main(argv: list[str] | None = None) -> int:
     _install_signal_handlers()
 
     args = parse_args(argv)
-    headless = resolve_headless(args)
     export_formats = resolve_export_formats(args.export)
 
     print("Welcome to Puppy Data Collection!")
     print(BANNER)
-    print("--- Processing Puppies (this will take ~2 min) ---")
+    print("--- Fetching dogs from The Dog API ---")
 
     try:
-        run_scraper(headless=headless, stop_event=_shutdown)
+        fetch_puppies(stop_event=_shutdown)
         if _shutdown.is_set():
-            logger.info("Stopped during scraping.")
+            logger.info("Stopped during fetch.")
             return _shutdown_exit_code()
-        logger.info("Scraping complete")
+        logger.info("Fetch complete")
 
         logger.info("Processing and cleaning data...")
         success = process_data(
@@ -147,9 +127,8 @@ def main(argv: list[str] | None = None) -> int:
         logger.warning("Interrupted; shutting down.")
         return 128 + signal.SIGINT
     except Exception as e:
-        # Ctrl+C / SIGTERM during Playwright often surfaces as TargetClosedError.
         if _shutdown.is_set():
-            logger.info("Stopped during scraping (%s).", type(e).__name__)
+            logger.info("Stopped during fetch (%s).", type(e).__name__)
             return _shutdown_exit_code()
         logger.exception("Unexpected error during execution")
         return 1

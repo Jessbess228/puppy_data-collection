@@ -1,6 +1,5 @@
-playwright
+requests
 pandas
-beautifulsoup4
 openpyxl
 psycopg[binary]
 python-dotenv

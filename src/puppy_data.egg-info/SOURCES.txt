@@ -5,8 +5,8 @@ src/puppy_data/__main__.py
 src/puppy_data/cli.py
 src/puppy_data/config.py
 src/puppy_data/exporter.py
+src/puppy_data/fetcher.py
 src/puppy_data/processor.py
-src/puppy_data/scraper.py
 src/puppy_data.egg-info/PKG-INFO
 src/puppy_data.egg-info/SOURCES.txt
 src/puppy_data.egg-info/dependency_links.txt
