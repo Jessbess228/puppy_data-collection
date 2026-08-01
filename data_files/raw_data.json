@@ -1,74 +1,56 @@
 [
     {
-        "id": "87",
-        "name": "American Cocker Spaniel",
-        "age": "10-14",
-        "color": null,
+        "id": "146",
+        "name": "Kromfohrländer",
+        "age": null,
         "size": "Medium",
-        "coat": null,
-        "breeder": "Sporting",
-        "weight": "Male: 11-14; Female: 9-11 kg",
-        "first_photo_url": "https://cdn4.thedogapi.com/optimized/IKwhmJWCwN.jpg",
-        "source_page": "https://cdn4.thedogapi.com/optimized/IKwhmJWCwN.jpg"
+        "breeder": "Companion",
+        "weight": "10-16 kg",
+        "first_photo_url": "https://cdn4.thedogapi.com/optimized/61r5MvNDov.jpg"
     },
     {
-        "id": "358",
-        "name": "Ariégeois",
-        "age": "10-14",
-        "color": null,
-        "size": "Large",
-        "coat": null,
-        "breeder": "Hound",
-        "weight": "Male: 25-30; Female: 22-30 kg",
-        "first_photo_url": "https://cdn4.thedogapi.com/optimized/hmOHpgNB1H.jpg",
-        "source_page": "https://cdn4.thedogapi.com/optimized/hmOHpgNB1H.jpg"
-    },
-    {
-        "id": "491",
-        "name": "Jeju Dog",
+        "id": "255",
+        "name": "Welsh Terrier",
         "age": "12-15",
-        "color": null,
-        "size": "Medium",
-        "coat": null,
-        "breeder": "Spitz and Primitive Types",
-        "weight": "Male: 15-25; Female: 13-20 kg",
-        "first_photo_url": null,
-        "source_page": null
+        "size": "Small",
+        "breeder": "Terrier",
+        "weight": "9-10 kg",
+        "first_photo_url": "https://cdn4.thedogapi.com/optimized/HJdtpv2T4l.jpg"
     },
     {
-        "id": "21",
-        "name": "Australian Cattle Dog",
-        "age": "12-16",
-        "color": null,
-        "size": "Medium",
-        "coat": null,
+        "id": "644",
+        "name": "White Swiss Shepherd Dog",
+        "age": "12-14",
+        "size": "Large",
         "breeder": "Herding",
-        "weight": "16-23 kg",
-        "first_photo_url": "https://cdn2.thedogapi.com/images/ZxP-viFTK.jpg",
-        "source_page": "https://cdn2.thedogapi.com/images/ZxP-viFTK.jpg"
+        "weight": "Male: 30-40; Female: 25-35 kg",
+        "first_photo_url": "https://cdn4.thedogapi.com/optimized/WTParPlD3L.jpg"
     },
     {
-        "id": "85",
-        "name": "Cockapoo",
+        "id": "115",
+        "name": "German Shepherd",
+        "age": "9-13",
+        "size": "XLarge",
+        "breeder": "Herding",
+        "weight": "Male: 29-41; Female: 23-32 kg",
+        "first_photo_url": "https://cdn4.thedogapi.com/optimized/kc6oAx2b3X.jpg"
+    },
+    {
+        "id": "486",
+        "name": "Istrian Coarse-haired Hound",
         "age": "12-15",
-        "color": null,
         "size": "Medium",
-        "coat": null,
-        "breeder": "Mixed",
-        "weight": "5-11 kg",
-        "first_photo_url": "https://cdn4.thedogapi.com/optimized/LXdRpAEn75.jpg",
-        "source_page": "https://cdn4.thedogapi.com/optimized/LXdRpAEn75.jpg"
+        "breeder": "Hound",
+        "weight": "Male: 16-24; Female: 15-21 kg",
+        "first_photo_url": "https://cdn4.thedogapi.com/optimized/XXIN9XDMqs.jpg"
     },
     {
-        "id": "646",
-        "name": "Xigou",
-        "age": "12-15",
-        "color": null,
-        "size": "Large",
-        "coat": null,
-        "breeder": "Sighthound",
-        "weight": "Male: 20-30; Female: 20-25 kg",
-        "first_photo_url": "https://cdn4.thedogapi.com/optimized/aO3Byww8Uy.jpg",
-        "source_page": "https://cdn4.thedogapi.com/optimized/aO3Byww8Uy.jpg"
+        "id": "434",
+        "name": "Dingo",
+        "age": "10-15",
+        "size": "Medium",
+        "breeder": "Primitive/Wild Canid",
+        "weight": "Male: 13-20; Female: 11-18 kg",
+        "first_photo_url": "https://cdn4.thedogapi.com/optimized/mhdKgMYuu4.jpg"
     }
 ]

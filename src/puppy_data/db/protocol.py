@@ -16,6 +16,6 @@ class PuppyStore(Protocol):
         """Drop/recreate table and insert all rows. Returns number inserted."""
         ...
 
-    def fetch_ranked(self) -> list[dict]:
-        """Return puppies ordered by match_score DESC, name ASC."""
+    def fetch_all(self) -> list[dict]:
+        """Return all puppies ordered by name ASC."""
         ...

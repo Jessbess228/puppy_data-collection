@@ -8,7 +8,7 @@ from typing import Sequence
 import psycopg
 from psycopg.rows import dict_row
 
-from puppy_data.db.schema import COLUMNS, FETCH_RANKED_SQL, TABLE_NAME, CleanPuppy
+from puppy_data.db.schema import COLUMNS, FETCH_ALL_SQL, TABLE_NAME, CleanPuppy
 
 logger = logging.getLogger(__name__)
 
@@ -17,12 +17,9 @@ CREATE TABLE {TABLE_NAME} (
     id BIGINT PRIMARY KEY,
     name TEXT,
     age TEXT,
-    color TEXT,
     size TEXT,
     weight TEXT,
-    coat TEXT,
     breeder TEXT,
-    match_score INTEGER,
     first_photo_url TEXT
 )
 """
@@ -71,8 +68,8 @@ class PostgresPuppyStore:
         logger.info("Replaced %s rows in PostgreSQL %s", len(rows), TABLE_NAME)
         return len(rows)
 
-    def fetch_ranked(self) -> list[dict]:
+    def fetch_all(self) -> list[dict]:
         conn = self._require_conn()
         with conn.cursor() as cur:
-            cur.execute(FETCH_RANKED_SQL)
+            cur.execute(FETCH_ALL_SQL)
             return list(cur.fetchall())

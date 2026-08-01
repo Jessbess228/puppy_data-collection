@@ -39,27 +39,6 @@ def _size_from_weight(weight_metric: str | None) -> str | None:
     return "XLarge"
 
 
-def _coat_from_breed(breed: dict) -> str | None:
-    text = " ".join(
-        filter(
-            None,
-            [
-                breed.get("temperament"),
-                breed.get("bred_for"),
-                breed.get("breed_group"),
-                breed.get("name"),
-            ],
-        )
-    ).lower()
-    if "long" in text or "longhair" in text or "long-haired" in text:
-        return "Long"
-    if "wire" in text:
-        return "Wire"
-    if "short" in text or "smooth" in text:
-        return "Short"
-    return None
-
-
 def _stable_int_id(raw_id: object, fallback: object = None) -> int | None:
     """Map API ids (int or string) to CleanPuppy int ids."""
     if isinstance(raw_id, int):
@@ -97,13 +76,10 @@ def normalize_image(item: dict) -> dict | None:
         "id": _stable_int_id(item.get("id"), breed.get("id")),
         "name": breed.get("name"),
         "age": breed.get("life_span"),
-        "color": None,
         "size": _size_from_weight(weight),
-        "coat": _coat_from_breed(breed),
         "breeder": breed.get("breed_group") or breed.get("origin"),
         "weight": f"{weight} kg" if weight else None,
         "first_photo_url": photo,
-        "source_page": photo,
     }
 
 
@@ -116,13 +92,10 @@ def normalize_breed(breed: dict) -> dict:
         "id": breed.get("id"),
         "name": breed.get("name"),
         "age": breed.get("life_span"),
-        "color": None,
         "size": _size_from_weight(weight),
-        "coat": _coat_from_breed(breed),
         "breeder": breed.get("breed_group") or breed.get("origin"),
         "weight": f"{weight} kg" if weight else None,
         "first_photo_url": photo,
-        "source_page": photo,
     }
 
 

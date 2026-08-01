@@ -11,7 +11,7 @@ from typing import Sequence
 from puppy_data.config import DEFAULT_SQLITE_PATH
 from puppy_data.db.schema import (
     COLUMNS,
-    FETCH_RANKED_SQL,
+    FETCH_ALL_SQL,
     TABLE_NAME,
     CleanPuppy,
 )
@@ -23,12 +23,9 @@ CREATE TABLE {TABLE_NAME} (
     id INTEGER PRIMARY KEY,
     name TEXT,
     age TEXT,
-    color TEXT,
     size TEXT,
     weight TEXT,
-    coat TEXT,
     breeder TEXT,
-    match_score INTEGER,
     first_photo_url TEXT
 )
 """
@@ -75,7 +72,7 @@ class SqlitePuppyStore:
         logger.info("Replaced %s rows in SQLite %s", len(values), TABLE_NAME)
         return len(values)
 
-    def fetch_ranked(self) -> list[dict]:
+    def fetch_all(self) -> list[dict]:
         conn = self._require_conn()
-        cursor = conn.execute(FETCH_RANKED_SQL)
+        cursor = conn.execute(FETCH_ALL_SQL)
         return [dict(row) for row in cursor.fetchall()]
