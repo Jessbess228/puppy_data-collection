@@ -1,10 +1,9 @@
 # Puppy Data Collection
 
 Installable Python package that fetches dog breed images and metadata from
-[The Dog API](https://thedogapi.com), stores results in SQLite or
-PostgreSQL, and exports CSV/XLSX.
+[The Dog API](https://thedogapi.com), stores results in SQLite, and exports CSV/XLSX.
 
-This uses public breed/image data (not shelter adoption listings).
+This uses public breed/image data.
 
 ## Layout
 
