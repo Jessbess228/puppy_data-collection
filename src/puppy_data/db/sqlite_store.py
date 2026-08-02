@@ -26,6 +26,7 @@ CREATE TABLE {TABLE_NAME} (
     size TEXT,
     weight TEXT,
     breeder TEXT,
+    temperament TEXT,
     first_photo_url TEXT
 )
 """

@@ -46,6 +46,7 @@ def process_data(
                 size=_display_value(item.get("size")),
                 weight=_display_value(item.get("weight")),
                 breeder=_display_value(item.get("breeder")),
+                temperament=_display_value(item.get("temperament")),
                 first_photo_url=_display_value(item.get("first_photo_url")),
             )
         )

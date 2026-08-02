@@ -10,6 +10,7 @@ class CleanPuppy(TypedDict):
     size: str
     weight: str
     breeder: str
+    temperament: str
     first_photo_url: str
 
 
@@ -20,6 +21,7 @@ COLUMNS: tuple[str, ...] = (
     "size",
     "weight",
     "breeder",
+    "temperament",
     "first_photo_url",
 )
 

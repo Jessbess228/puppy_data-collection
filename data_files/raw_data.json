@@ -1,56 +1,62 @@
 [
     {
-        "id": "146",
-        "name": "Kromfohrländer",
-        "age": null,
-        "size": "Medium",
-        "breeder": "Companion",
-        "weight": "10-16 kg",
-        "first_photo_url": "https://cdn4.thedogapi.com/optimized/61r5MvNDov.jpg"
-    },
-    {
-        "id": "255",
-        "name": "Welsh Terrier",
+        "id": "51",
+        "name": "Border Terrier",
         "age": "12-15",
         "size": "Small",
         "breeder": "Terrier",
-        "weight": "9-10 kg",
-        "first_photo_url": "https://cdn4.thedogapi.com/optimized/HJdtpv2T4l.jpg"
+        "temperament": "Affectionate, intelligent, alert, energetic, courageous, adaptable",
+        "weight": "Male: 6-7; Female: 5-6.5 kg",
+        "first_photo_url": "https://storage.googleapis.com/dog-api-uploads-prod/originals/6fcf6ce9-b2df-45c0-b154-1317df7b6c2c.jpeg"
     },
     {
-        "id": "644",
-        "name": "White Swiss Shepherd Dog",
-        "age": "12-14",
+        "id": "696",
+        "name": "Pitsky",
+        "age": "12-15",
+        "size": "Large",
+        "breeder": "Mixed",
+        "temperament": "Energetic, loyal, intelligent, confident, playful",
+        "weight": "Male: 16-32; Female: 14-27 kg",
+        "first_photo_url": null
+    },
+    {
+        "id": "688",
+        "name": "Golden Mountain Dog",
+        "age": "8-12",
+        "size": "XLarge",
+        "breeder": "Mixed",
+        "temperament": "Friendly, gentle, intelligent, loyal, calm, affectionate",
+        "weight": "Male: 34-50; Female: 27-41 kg",
+        "first_photo_url": null
+    },
+    {
+        "id": "453",
+        "name": "Gaucho Sheepdog",
+        "age": "12-15",
         "size": "Large",
         "breeder": "Herding",
-        "weight": "Male: 30-40; Female: 25-35 kg",
-        "first_photo_url": "https://cdn4.thedogapi.com/optimized/WTParPlD3L.jpg"
+        "temperament": "Intelligent, loyal, energetic, protective, alert, calm",
+        "weight": "Male: 20-34; Female: 18-29 kg",
+        "first_photo_url": "https://cdn4.thedogapi.com/optimized/SeJJ4q0ZGW.jpg"
     },
     {
-        "id": "115",
-        "name": "German Shepherd",
-        "age": "9-13",
+        "id": "94",
+        "name": "Doberman Pinscher",
+        "age": "10-12",
         "size": "XLarge",
-        "breeder": "Herding",
-        "weight": "Male: 29-41; Female: 23-32 kg",
-        "first_photo_url": "https://cdn4.thedogapi.com/optimized/kc6oAx2b3X.jpg"
+        "breeder": "Working",
+        "temperament": "Intelligent, alert, loyal, energetic, confident",
+        "weight": "Male: 34-45; Female: 27-41 kg",
+        "first_photo_url": "https://cdn4.thedogapi.com/optimized/yy1nVxX1TD.jpg"
     },
     {
-        "id": "486",
-        "name": "Istrian Coarse-haired Hound",
+        "id": "366",
+        "name": "Bắc Hà",
         "age": "12-15",
         "size": "Medium",
-        "breeder": "Hound",
-        "weight": "Male: 16-24; Female: 15-21 kg",
-        "first_photo_url": "https://cdn4.thedogapi.com/optimized/XXIN9XDMqs.jpg"
-    },
-    {
-        "id": "434",
-        "name": "Dingo",
-        "age": "10-15",
-        "size": "Medium",
-        "breeder": "Primitive/Wild Canid",
-        "weight": "Male: 13-20; Female: 11-18 kg",
-        "first_photo_url": "https://cdn4.thedogapi.com/optimized/mhdKgMYuu4.jpg"
+        "breeder": "Spitz and Primitive Types",
+        "temperament": "Alert, loyal, intelligent, protective, independent",
+        "weight": "Male: 18-25; Female: 16-22 kg",
+        "first_photo_url": "https://cdn4.thedogapi.com/optimized/AqtPMouV8k.jpg"
     }
 ]

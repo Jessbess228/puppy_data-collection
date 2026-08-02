@@ -4,8 +4,14 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+*.egg-info/
+
+# Django
+db.sqlite3
+staticfiles/
 
 # Generated data
 data_files/*.db
 data_files/*.csv
 data_files/*.xlsx
+data_files/*.json

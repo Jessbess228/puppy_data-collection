@@ -78,6 +78,7 @@ def normalize_image(item: dict) -> dict | None:
         "age": breed.get("life_span"),
         "size": _size_from_weight(weight),
         "breeder": breed.get("breed_group") or breed.get("origin"),
+        "temperament": breed.get("temperament"),
         "weight": f"{weight} kg" if weight else None,
         "first_photo_url": photo,
     }
@@ -94,6 +95,7 @@ def normalize_breed(breed: dict) -> dict:
         "age": breed.get("life_span"),
         "size": _size_from_weight(weight),
         "breeder": breed.get("breed_group") or breed.get("origin"),
+        "temperament": breed.get("temperament"),
         "weight": f"{weight} kg" if weight else None,
         "first_photo_url": photo,
     }
@@ -160,8 +162,8 @@ def _fetch_from_breeds(session: requests.Session, api_key: str, stop: Event) -> 
     return results
 
 
-def fetch_puppies(stop_event: Event | None = None) -> None:
-    """Fetch up to MAX_PUPPIES profiles from The Dog API and write raw JSON."""
+def fetch_puppy_profiles(stop_event: Event | None = None) -> list[dict]:
+    """Fetch up to MAX_PUPPIES profiles from The Dog API and return them."""
     stop = stop_event or Event()
     api_key = (os.getenv("THE_DOG_API_KEY") or "").strip()
     if not api_key:
@@ -176,6 +178,14 @@ def fetch_puppies(stop_event: Event | None = None) -> None:
                 "images/search returned no breed metadata; falling back to /v1/breeds"
             )
             results = _fetch_from_breeds(session, api_key, stop)
+
+    return results
+
+
+def fetch_puppies(stop_event: Event | None = None) -> None:
+    """Fetch up to MAX_PUPPIES profiles from The Dog API and write raw JSON."""
+    results = fetch_puppy_profiles(stop_event=stop_event)
+    stop = stop_event or Event()
 
     if results:
         save_data(results)

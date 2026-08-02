@@ -1,22 +1,48 @@
 # Puppy Data Collection
 
 Installable Python package that fetches dog breed images and metadata from
-[The Dog API](https://thedogapi.com), stores results in SQLite, and exports CSV/XLSX.
+[The Dog API](https://thedogapi.com), stores results in SQLite or
+PostgreSQL, and exports CSV/XLSX.
 
 This uses public breed/image data.
 
 ## Layout
 
 ```
-src/puppy_data/     # application package
+src/puppy_data/     # CLI ETL package
   cli.py            # argparse + orchestration
   fetcher.py        # The Dog API images/search → raw JSON
-  processor.py      # clean + persist
-  exporter.py       # CSV / XLSX export
-  db/               # pluggable SQLite / Postgres stores
-  config.py         # shared paths and defaults
-main.py             # thin shim (backward compatible)
-data_files/         # runtime outputs
+  processor.py      # clean + export path
+  db/               # pluggable SQLite / Postgres stores (CLI)
+config/             # Django project settings
+dogs/               # Django app: ORM model, API, interval fetcher
+manage.py           # Django entrypoint
+main.py             # thin CLI shim (backward compatible)
+data_files/         # runtime outputs (including Django SQLite)
+```
+
+## Django API (portfolio search)
+
+Serves searchable JSON for the Website portfolio on port **8080**.
+
+```bash
+source .venv/bin/activate
+pip install -e .
+python manage.py migrate
+python manage.py runserver 8080
+```
+
+Endpoints:
+
+- `GET /api/puppies/` — filters: `name`, `size`, `breed_group`, `q`, `min_lifespan`, `max_lifespan`
+- `GET /api/puppies/filters/` — distinct sizes/groups plus `lifespan_min` / `lifespan_max` for the range slider
+
+On startup (and every `FETCH_INTERVAL_SECONDS`, default 3600), a background job fetches from The Dog API and **upserts** into SQLite via the Django ORM so history accumulates.
+
+One-shot seed without the server:
+
+```bash
+python manage.py fetch_puppies
 ```
 
 ## Setup
