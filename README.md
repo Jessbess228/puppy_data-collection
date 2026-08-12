@@ -75,7 +75,7 @@ puppy-data --export xlsx
 puppy-data --export both
 ```
 
-`MAX_PUPPIES` in `src/puppy_data/config.py` controls how many profiles to fetch (max 25 per `images/search` request with an API key). If `images/search` returns no breed metadata, the fetcher falls back to `/v1/breeds`.
+`MAX_PUPPIES` in `src/puppy_data/config.py` controls how many profiles to fetch per `images/search` request. If `images/search` returns no breed metadata, the fetcher falls back to `/v1/breeds`.
 
 ## Run with PostgreSQL (Docker)
 
