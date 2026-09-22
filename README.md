@@ -34,10 +34,17 @@ python manage.py runserver 8080
 
 Endpoints:
 
-- `GET /api/puppies/` — filters: `name`, `size`, `breed_group`, `q`, `min_lifespan`, `max_lifespan`
+- `GET /api/puppies/` — filters: `name`, `size`, `breed_group`, `q`, `min_lifespan`, `max_lifespan`. Same breed name is returned once.
 - `GET /api/puppies/filters/` — distinct sizes/groups plus `lifespan_min` / `lifespan_max` for the range slider
 
-On startup (and every `FETCH_INTERVAL_SECONDS`, default 3600), a background job fetches from The Dog API and **upserts** into SQLite via the Django ORM so history accumulates.
+On startup (and every `FETCH_INTERVAL_SECONDS`, default 3600), a background job fetches from The Dog API and **upserts** into SQLite via the Django ORM so history accumulates. Upsert is keyed by breed name, not image id, so a later photo of Affenpinscher updates the existing row.
+
+Existing same-name extras (from before that change) stay in SQLite until you delete them:
+
+```bash
+python manage.py dedupe_puppies          # report only
+python manage.py dedupe_puppies --apply  # delete extras, keep the photo row
+```
 
 One-shot seed without the server:
 

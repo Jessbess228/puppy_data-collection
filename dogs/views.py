@@ -6,6 +6,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from dogs.dedupe import collapse_by_name
 from dogs.models import Puppy
 from dogs.serializers import PuppySerializer
 
@@ -74,6 +75,8 @@ class PuppyListView(APIView):
                     filtered.append(puppy)
             puppies = filtered
 
+        # Hide leftover same-name rows until `dedupe_puppies --apply` runs.
+        puppies = collapse_by_name(puppies)
         serializer = PuppySerializer(puppies, many=True)
         return Response({"count": len(puppies), "results": serializer.data})
 
