@@ -65,7 +65,7 @@ func refreshBreeds(ctx context.Context, database *store.Store, client *dogapi.Cl
 	}
 
 	syncBreeds()
-	ticker := time.NewTicker(24 * time.Hour)
+	ticker := time.NewTicker(10 * time.Minute)
 	defer ticker.Stop()
 
 	for {
