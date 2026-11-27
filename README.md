@@ -1,104 +1,53 @@
-# Puppy Data Collection
+# Puppy Data API
 
-Installable Python package that fetches dog breed images and metadata from
-[The Dog API](https://thedogapi.com), stores results in SQLite or
-PostgreSQL, and exports CSV/XLSX.
+A small Go service that fetches breed profiles from The Dog API, stores one row
+per breed name in SQLite, and serves the website's JSON API.
 
-This uses public breed/image data.
+## Run locally
 
-## Layout
-
-```
-src/puppy_data/     # CLI ETL package
-  cli.py            # argparse + orchestration
-  fetcher.py        # The Dog API images/search → raw JSON
-  processor.py      # clean + export path
-  db/               # pluggable SQLite / Postgres stores (CLI)
-config/             # Django project settings
-dogs/               # Django app: ORM model, API, interval fetcher
-manage.py           # Django entrypoint
-main.py             # thin CLI shim (backward compatible)
-data_files/         # runtime outputs (including Django SQLite)
-```
-
-## Django API (portfolio search)
-
-Serves searchable JSON for the Website portfolio on port **8080**.
+Install Go 1.23 or later, then configure the Dog API key:
 
 ```bash
-source .venv/bin/activate
-pip install -e .
-python manage.py migrate
-python manage.py runserver 8080
-```
-
-Endpoints:
-
-- `GET /api/puppies/` — filters: `name`, `size`, `breed_group`, `q`, `min_lifespan`, `max_lifespan`. Same breed name is returned once.
-- `GET /api/puppies/filters/` — distinct sizes/groups plus `lifespan_min` / `lifespan_max` for the range slider
-
-On startup (and every `FETCH_INTERVAL_SECONDS`, default 3600), a background job fetches from The Dog API and **upserts** into SQLite via the Django ORM so history accumulates. Upsert is keyed by breed name, not image id, so a later photo of Affenpinscher updates the existing row.
-
-Existing same-name extras (from before that change) stay in SQLite until you delete them:
-
-```bash
-python manage.py dedupe_puppies          # report only
-python manage.py dedupe_puppies --apply  # delete extras, keep the photo row
-```
-
-One-shot seed without the server:
-
-```bash
-python manage.py fetch_puppies
-```
-
-## Setup
-
-1. Get a free API key at https://thedogapi.com
-2. Install and configure:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e .
 cp .env.example .env
 # Set THE_DOG_API_KEY in .env
+go run ./cmd/puppyserver
 ```
 
-## Run (SQLite, default)
+The service listens at `http://localhost:8080` by default. It creates
+`data_files/puppies.db`, starts a full breed-catalogue sync when it launches,
+and refreshes the data once per day. The server remains available if an API
+refresh fails; the last successfully saved rows stay in SQLite.
+
+The `puppies` table uses a case-insensitive, trimmed breed name as its unique
+key, so repeated photos or syncs update a breed instead of adding duplicate
+rows.
+
+## Website endpoints
+
+- `GET /api/puppies/` — returns `{"count": ..., "results": [...]}`. Supports
+  `name`, `size`, `breed_group`, `q`, `min_lifespan`, and `max_lifespan`.
+- `GET /api/puppies/filters/` — returns distinct `sizes` and `breed_groups`,
+  plus `lifespan_min` and `lifespan_max`.
+
+Each result retains the website's existing fields: `id`, `name`, `age`, `size`,
+`weight`, `breed_group`, `temperament`, `first_photo_url`, and `updated_at`.
+
+## Configuration
+
+Settings can be provided in `.env` or as environment variables. Environment
+variables take precedence.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `THE_DOG_API_KEY` | (required for fetching) | The Dog API key |
+| `HTTP_ADDR` | `:8080` | HTTP listen address |
+| `DB_PATH` | `data_files/puppies.db` | The single SQLite database file |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated website origins |
+
+Set `CORS_ALLOWED_ORIGINS` to the production website origin(s) when deploying.
+
+## Build
 
 ```bash
-puppy-data
-# or
-python -m puppy_data
-# or
-python main.py
-```
-
-Export Excel (or both formats):
-
-```bash
-puppy-data --export xlsx
-puppy-data --export both
-```
-
-`MAX_PUPPIES` in `src/puppy_data/config.py` controls how many profiles to fetch per `images/search` request. If `images/search` returns no breed metadata, the fetcher falls back to `/v1/breeds`.
-
-## Run with PostgreSQL (Docker)
-
-```bash
-docker compose up -d
-cp .env.example .env
-# Set THE_DOG_API_KEY; optionally set DATABASE_URL
-puppy-data --export both
-```
-
-`.env` can set:
-
-- `THE_DOG_API_KEY` (required)
-- `LOG_LEVEL` (`DEBUG`, `INFO`, `WARNING`, `ERROR`; default `INFO`)
-- `DATABASE_URL` (optional; default local SQLite)
-
-```bash
-puppy-data --database-url postgresql://puppy:puppy@localhost:5432/puppies
+go build ./cmd/puppyserver
 ```
