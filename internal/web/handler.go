@@ -3,17 +3,17 @@ package web
 import (
 	"encoding/json"
 	"log"
-	"math"
 	"net/http"
-	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 
 	"puppy-data-collection/internal/store"
 )
 
-var lifespanNumbers = regexp.MustCompile(`\d+(?:\.\d+)?`)
+const (
+	defaultPageSize = 12
+	maxPageSize     = 48
+)
 
 type Handler struct {
 	database    *store.Store
@@ -49,91 +49,64 @@ func (h *Handler) puppies(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
-	puppies, err := h.database.List(r.Context())
+	params := r.URL.Query()
+	page, err := parseNonNegativeInt(params.Get("page"))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid page"})
+		return
+	}
+	pageSize, err := parsePageSize(params.Get("page_size"))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid page_size"})
+		return
+	}
+	minLife, hasMin := parseOptionalFloat(params.Get("min_lifespan"))
+	maxLife, hasMax := parseOptionalFloat(params.Get("max_lifespan"))
+	if hasMin && hasMax && minLife > maxLife {
+		minLife, maxLife = maxLife, minLife
+	}
+
+	results, count, err := h.database.Search(r.Context(), store.BreedQuery{
+		Name:       strings.TrimSpace(params.Get("name")),
+		Size:       strings.TrimSpace(params.Get("size")),
+		BreedGroup: strings.TrimSpace(params.Get("breed_group")),
+		Text:       strings.TrimSpace(params.Get("q")),
+		MinLife:    minLife,
+		MaxLife:    maxLife,
+		HasMin:     hasMin,
+		HasMax:     hasMax,
+		Limit:      pageSize,
+		Offset:     page * pageSize,
+	})
 	if err != nil {
 		log.Printf("load puppy data: %v", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not load puppy data"})
 		return
 	}
 
-	params := r.URL.Query()
-	name := strings.TrimSpace(params.Get("name"))
-	size := strings.TrimSpace(params.Get("size"))
-	group := strings.TrimSpace(params.Get("breed_group"))
-	query := strings.TrimSpace(params.Get("q"))
-	minLife, hasMin := parseOptionalFloat(params.Get("min_lifespan"))
-	maxLife, hasMax := parseOptionalFloat(params.Get("max_lifespan"))
-	if hasMin && hasMax && minLife > maxLife {
-		minLife, maxLife = maxLife, minLife
-	}
-	low, high := math.Inf(-1), math.Inf(1)
-	if hasMin {
-		low = minLife
-	}
-	if hasMax {
-		high = maxLife
-	}
-
-	results := make([]store.Puppy, 0, len(puppies))
-	for _, puppy := range puppies {
-		if name != "" && !containsFold(puppy.Name, name) {
-			continue
-		}
-		if size != "" && !strings.EqualFold(puppy.Size, size) {
-			continue
-		}
-		if group != "" && !containsFold(puppy.BreedGroup, group) {
-			continue
-		}
-		if query != "" && !containsFold(puppy.Name, query) &&
-			!containsFold(puppy.BreedGroup, query) {
-			continue
-		}
-		if hasMin || hasMax {
-			minimum, maximum, ok := parseLifespan(puppy.Age)
-			if !ok || minimum > high || maximum < low {
-				continue
-			}
-		}
-		results = append(results, puppy)
-	}
-
 	writeJSON(w, http.StatusOK, map[string]any{
-		"count":   len(results),
-		"results": results,
+		"count":     count,
+		"page":      page,
+		"page_size": pageSize,
+		"results":   results,
 	})
 }
 
 func (h *Handler) filters(w http.ResponseWriter, r *http.Request) {
-	puppies, err := h.database.List(r.Context())
+	filters, err := h.database.Filters(r.Context())
 	if err != nil {
 		log.Printf("load puppy filters: %v", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not load puppy filters"})
 		return
 	}
 
-	sizeSet, groupSet := map[string]struct{}{}, map[string]struct{}{}
-	minLife, maxLife := math.Inf(1), math.Inf(-1)
-	for _, puppy := range puppies {
-		if puppy.Size != "" && puppy.Size != "n/a" {
-			sizeSet[puppy.Size] = struct{}{}
-		}
-		if puppy.BreedGroup != "" && puppy.BreedGroup != "n/a" {
-			groupSet[puppy.BreedGroup] = struct{}{}
-		}
-		if low, high, ok := parseLifespan(puppy.Age); ok {
-			minLife = math.Min(minLife, low)
-			maxLife = math.Max(maxLife, high)
-		}
-	}
-
 	lifeMin, lifeMax := 0, 20
-	if !math.IsInf(minLife, 1) {
-		lifeMin, lifeMax = int(minLife), int(maxLife)
+	if filters.HasLifespan {
+		lifeMin, lifeMax = int(filters.LifespanMin), int(filters.LifespanMax)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"sizes":        sortedValues(sizeSet),
-		"breed_groups": sortedValues(groupSet),
+		"sizes":        filters.Sizes,
+		"breed_groups": filters.BreedGroups,
 		"lifespan_min": lifeMin,
 		"lifespan_max": lifeMax,
 	})
@@ -164,26 +137,31 @@ func (h *Handler) cors(next http.Handler) http.Handler {
 	})
 }
 
-func parseLifespan(value string) (float64, float64, bool) {
-	values := lifespanNumbers.FindAllString(value, -1)
-	if len(values) == 0 {
-		return 0, 0, false
+func parseNonNegativeInt(value string) (int, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return 0, nil
 	}
-	minimum, err := strconv.ParseFloat(values[0], 64)
-	if err != nil {
-		return 0, 0, false
+	number, err := strconv.Atoi(value)
+	if err != nil || number < 0 {
+		return 0, strconv.ErrSyntax
 	}
-	maximum := minimum
-	if len(values) > 1 {
-		maximum, err = strconv.ParseFloat(values[1], 64)
-		if err != nil {
-			return 0, 0, false
-		}
+	return number, nil
+}
+
+func parsePageSize(value string) (int, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return defaultPageSize, nil
 	}
-	if minimum > maximum {
-		minimum, maximum = maximum, minimum
+	size, err := strconv.Atoi(value)
+	if err != nil || size < 1 {
+		return 0, strconv.ErrSyntax
 	}
-	return minimum, maximum, true
+	if size > maxPageSize {
+		size = maxPageSize
+	}
+	return size, nil
 }
 
 func parseOptionalFloat(value string) (float64, bool) {
@@ -192,19 +170,6 @@ func parseOptionalFloat(value string) (float64, bool) {
 	}
 	number, err := strconv.ParseFloat(value, 64)
 	return number, err == nil
-}
-
-func containsFold(value, query string) bool {
-	return strings.Contains(strings.ToLower(value), strings.ToLower(query))
-}
-
-func sortedValues(values map[string]struct{}) []string {
-	result := make([]string, 0, len(values))
-	for value := range values {
-		result = append(result, value)
-	}
-	sort.Strings(result)
-	return result
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {
