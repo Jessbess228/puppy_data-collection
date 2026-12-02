@@ -18,7 +18,13 @@ import (
 
 func main() {
 	cfg := config.Load()
+	//  one-process plan inspo: handle("GET /puppies", handlePuppyApp)
+	//								^^
+	// 						puppies.startApp()
 
+	//  handle("POST /events", handleEvents)
+	//								^^
+	//	from package events		events.Send()
 	database, err := store.Open(cfg.DatabasePath)
 	if err != nil {
 		log.Fatalf("open SQLite database: %v", err)
